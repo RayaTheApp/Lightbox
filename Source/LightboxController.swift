@@ -201,9 +201,11 @@ open class LightboxController: UIViewController {
     [scrollView, overlayView, headerView, footerView].forEach { view.addSubview($0) }
     overlayView.addGestureRecognizer(overlayTapGestureRecognizer)
 
-    configurePages(initialImages, around: initialPage)
+    // `goTo` ignores a start index outside the images and stays on the first page, so the window must load that page.
+    let startPage = initialImages.indices.contains(initialPage) ? initialPage : currentPage
+    configurePages(initialImages, around: startPage)
 
-    goTo(initialPage, animated: false)
+    goTo(startPage, animated: false)
   }
 
   open override func viewDidLayoutSubviews() {
@@ -254,7 +256,7 @@ open class LightboxController: UIViewController {
   /// The first build runs before `goTo` moves to the start page, so the window takes the page to build around
   /// instead of reading `currentPage`.
   func configurePages(_ images: [LightboxImage], around page: Int) {
-    pageViews.forEach { $0.removeFromSuperview() }
+    pageViews.forEach { removePageView($0) }
     pageViews = []
 
     let preloadIndices = LightboxConfig.preload.pageIndices(around: page, pageCount: images.count)
@@ -268,6 +270,12 @@ open class LightboxController: UIViewController {
     }
 
     configureLayout(view.bounds.size)
+  }
+
+  /// Stops the page's load before the page goes away, so a photo that no page shows is not fetched and decoded.
+  private func removePageView(_ pageView: PageView) {
+    LightboxConfig.cancelImageLoad?(pageView.imageView)
+    pageView.removeFromSuperview()
   }
 
   func reconfigurePagesForPreload() {
@@ -442,6 +450,7 @@ extension LightboxController: HeaderViewDelegate {
     imageDeleteDelegate?.lightboxController(self, willDeleteAt: currentPage)
       
     guard numberOfPages != 1 else {
+      pageViews.forEach { LightboxConfig.cancelImageLoad?($0.imageView) }
       pageViews.removeAll()
       self.headerView(headerView, didPressCloseButton: headerView.closeButton)
       return
@@ -457,7 +466,7 @@ extension LightboxController: HeaderViewDelegate {
     }
 
     self.initialImages.remove(at: prevIndex)
-    self.pageViews.remove(at: prevIndex).removeFromSuperview()
+    removePageView(self.pageViews.remove(at: prevIndex))
 
     DispatchQueue.main.asyncAfter(deadline: DispatchTime.now() + 0.5) {
       self.configureLayout(self.view.bounds.size)

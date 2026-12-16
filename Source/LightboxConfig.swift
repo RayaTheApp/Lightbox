@@ -23,8 +23,8 @@ public class LightboxConfig {
 
   /// Stops the load that `loadImage` started for an image view.
   ///
-  /// A page calls this before it shows a different image, including when it leaves the preload window. A load that
-  /// finishes after that point would put the old image back on the page.
+  /// A page calls this before it shows a different image, including when it leaves the preload window, and before the
+  /// controller removes it. A load that finishes after that point would put the old image back on the page.
   public static var cancelImageLoad: ((UIImageView) -> Void)?
 
   /// Indicator is used to show while image is being fetched
