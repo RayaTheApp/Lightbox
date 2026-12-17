@@ -29,6 +29,9 @@ class ViewController: UIViewController {
         completion?(image)
       }
     }
+    LightboxConfig.cancelImageLoad = { imageView in
+      imageView.sd_cancelCurrentImageLoad()
+    }
   }
   
   // MARK: - Action methods
